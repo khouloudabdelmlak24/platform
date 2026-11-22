@@ -2,8 +2,6 @@ package com.medical.platform.service;
 
 import com.medical.platform.dto.MeasurementRequest;
 import com.medical.platform.dto.MeasurementResponse;
-import com.medical.platform.dto.PredictRequest;
-import com.medical.platform.dto.PredictResponse;
 import com.medical.platform.entity.Patient;
 import com.medical.platform.entity.VitalMeasurement;
 import com.medical.platform.repository.PatientRepository;
@@ -23,7 +21,6 @@ public class MeasurementService {
     private final VitalMeasurementRepository measurementRepository;
     private final PatientRepository patientRepository;
     private final AuditService auditService;
-    private final AiPredictionService aiPredictionService;
 
     public List<MeasurementResponse> getMeasurementsForPatient(Long patientId, Authentication authentication) {
         checkAccess(patientId, authentication);
@@ -49,33 +46,13 @@ public class MeasurementService {
         measurement.setWeight(request.getWeight());
         measurement.setHeight(request.getHeight());
 
-        PredictResponse prediction = aiPredictionService.predict(
-                PredictRequest.builder()
-                        .systolicPressure(request.getSystolicPressure())
-                        .diastolicPressure(request.getDiastolicPressure())
-                        .bloodGlucose(request.getBloodGlucose())
-                        .cholesterol(request.getCholesterol())
-                        .weight(request.getWeight())
-                        .height(request.getHeight())
-                        .build()
-        );
-
-        if (prediction != null) {
-            measurement.setRiskLevel(prediction.getRiskLevel());
-            measurement.setRiskScore(prediction.getRiskScore());
-            measurement.setRiskFactors(
-                    prediction.getFactors() != null ? String.join(", ", prediction.getFactors()) : null
-            );
-        }
-
         measurementRepository.save(measurement);
 
         auditService.log(
                 patient.getUser(),
                 "ADD_MEASUREMENT",
                 "VitalMeasurement",
-                "Nouvelle mesure ajoutée pour le patient id " + patientId
-                        + (prediction != null ? " (risque : " + prediction.getRiskLevel() + ")" : ""),
+                "Nouvelle mesure ajoutée pour le patient id " + patientId,
                 httpRequest
         );
 

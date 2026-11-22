@@ -24,24 +24,21 @@ public class RiskAssessment {
     @JoinColumn(name = "patient_id", nullable = false)
     private Patient patient;
 
-    @ManyToOne
-    @JoinColumn(name = "doctor_id")
-    private Doctor doctor;
-
     private Double riskScore;
 
-    @Enumerated(EnumType.STRING)
-    private RiskLevel riskLevel;
-
-    @Column(nullable = false)
-    private LocalDateTime predictionDate;
+    private String riskLevel;
 
     private String modelVersion;
 
+    // Facteurs SHAP stockés en JSON texte (simple à relire, pas besoin d'une table séparée)
+    @Column(columnDefinition = "TEXT")
+    private String topFactorsJson;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
     @PrePersist
     protected void onCreate() {
-        if (predictionDate == null) {
-            predictionDate = LocalDateTime.now();
-        }
+        createdAt = LocalDateTime.now();
     }
 }

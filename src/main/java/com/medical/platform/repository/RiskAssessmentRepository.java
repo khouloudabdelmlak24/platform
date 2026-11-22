@@ -8,6 +8,5 @@ import java.util.List;
 
 @Repository
 public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment, Long> {
-
-    List<RiskAssessment> findByPatientIdOrderByPredictionDateDesc(Long patientId);
+    List<RiskAssessment> findByPatientIdOrderByCreatedAtDesc(Long patientId);
 }

@@ -44,11 +44,13 @@ public class SecurityConfig {
                         // Routes publiques
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/error").permitAll()
 
                         // Règles spécifiques : elles doivent TOUJOURS être avant les règles générales
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/patients/me").hasAnyRole("DOCTOR", "PATIENT")
                         .requestMatchers("/api/patients/*/measurements/**").hasAnyRole("DOCTOR", "PATIENT")
+                        .requestMatchers("/api/patients/*/risk-assessments").hasAnyRole("DOCTOR", "PATIENT")
 
                         // Règles générales
                         .requestMatchers("/api/doctor/**", "/api/patients/**").hasRole("DOCTOR")
