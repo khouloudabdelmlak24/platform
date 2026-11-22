@@ -63,7 +63,9 @@ public class RiskAssessmentService {
 
         PredictResponse prediction = aiPredictionService.predict(predictRequest);
         if (prediction == null) {
-            throw new IllegalStateException("Le service IA est indisponible, impossible de lancer la prédiction pour le moment");
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Le service IA est indisponible, impossible de lancer la prédiction pour le moment");
         }
 
         RiskAssessment assessment = new RiskAssessment();
