@@ -1,5 +1,6 @@
 package com.medical.platform.service;
 
+import com.medical.platform.dto.PatientRiskSummary;
 import com.medical.platform.dto.PredictRequest;
 import com.medical.platform.dto.PredictResponse;
 import com.medical.platform.dto.RiskAssessmentResponse;
@@ -96,6 +97,17 @@ public class RiskAssessmentService {
         return riskAssessmentRepository.findByPatientIdOrderByCreatedAtDesc(patientId)
                 .stream()
                 .map(this::toResponse)
+                .toList();
+    }
+    // Derniere evaluation de chaque patient (pour le dashboard du medecin)
+    public List<PatientRiskSummary> getLatestForAllPatients() {
+        return riskAssessmentRepository.findLatestForEachPatient()
+                .stream()
+                .map(a -> new PatientRiskSummary(
+                        a.getPatient().getId(),
+                        a.getRiskScore(),
+                        a.getRiskLevel(),
+                        a.getCreatedAt()))
                 .toList();
     }
 
