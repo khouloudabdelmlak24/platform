@@ -63,9 +63,20 @@ public class VitalMeasurement {
         if (measurementDate == null) {
             measurementDate = LocalDateTime.now();
         }
+        computeBmi();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        computeBmi();
+    }
+
+    private void computeBmi() {
         if (weight != null && height != null && height > 0) {
             double heightInMeters = height / 100;
             bmi = weight / (heightInMeters * heightInMeters);
+        } else {
+            bmi = null;
         }
     }
 }
