@@ -22,10 +22,14 @@ public class MeasurementRequest {
     @Max(value = 200, message = "La pression diastolique doit être comprise entre 30 et 200 mmHg")
     private Integer diastolicPressure;
 
-    @DecimalMin(value = "0.0", inclusive = false, message = "La glycémie doit être supérieure à 0")
+    // En g/L
+    @DecimalMin(value = "0.2", message = "La glycémie doit être comprise entre 0.2 et 6 g/L")
+    @DecimalMax(value = "6.0", message = "La glycémie doit être comprise entre 0.2 et 6 g/L")
     private Double bloodGlucose;
 
-    @DecimalMin(value = "0.0", inclusive = false, message = "Le cholestérol doit être supérieur à 0")
+    // En g/L
+    @DecimalMin(value = "0.5", message = "Le cholestérol doit être compris entre 0.5 et 6 g/L")
+    @DecimalMax(value = "6.0", message = "Le cholestérol doit être compris entre 0.5 et 6 g/L")
     private Double cholesterol;
 
     @DecimalMin(value = "20.0", message = "Le poids doit être compris entre 20 et 300 kg")

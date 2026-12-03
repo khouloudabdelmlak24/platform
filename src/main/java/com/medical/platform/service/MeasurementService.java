@@ -2,8 +2,10 @@ package com.medical.platform.service;
 
 import com.medical.platform.dto.MeasurementRequest;
 import com.medical.platform.dto.MeasurementResponse;
+import com.medical.platform.entity.Alert;
 import com.medical.platform.entity.Patient;
 import com.medical.platform.entity.VitalMeasurement;
+import com.medical.platform.repository.AlertRepository;
 import com.medical.platform.repository.PatientRepository;
 import com.medical.platform.repository.VitalMeasurementRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -26,6 +29,8 @@ public class MeasurementService {
     private final VitalMeasurementRepository measurementRepository;
     private final PatientRepository patientRepository;
     private final AuditService auditService;
+    private final AlertRuleService alertRuleService;
+    private final AlertRepository alertRepository;
 
     /** Ancienne signature conservée : toutes les mesures, sans filtre. */
     public List<MeasurementResponse> getMeasurementsForPatient(Long patientId, Authentication authentication) {
@@ -54,6 +59,7 @@ public class MeasurementService {
         return list.stream().map(this::toResponse).toList();
     }
 
+    @Transactional
     public MeasurementResponse addMeasurement(Long patientId, MeasurementRequest request,
                                               HttpServletRequest httpRequest, Authentication authentication) {
         checkAccess(patientId, authentication);
@@ -62,11 +68,17 @@ public class MeasurementService {
         Patient patient = patientRepository.findById(patientId)
                 .orElseThrow(() -> new IllegalArgumentException("Patient non trouvé avec l'id : " + patientId));
 
+        // La mesure précédente, lue AVANT d'enregistrer la nouvelle
+        VitalMeasurement previous = measurementRepository
+                .findFirstByPatientIdOrderByMeasurementDateDesc(patientId).orElse(null);
+
         VitalMeasurement measurement = new VitalMeasurement();
         measurement.setPatient(patient);
         applyRequest(measurement, request);
 
         measurementRepository.save(measurement);
+
+        createAlerts(measurement, previous);
 
         auditService.log(
                 patient.getUser(),
@@ -79,6 +91,7 @@ public class MeasurementService {
         return toResponse(measurement);
     }
 
+    @Transactional
     public MeasurementResponse updateMeasurement(Long patientId, Long measurementId, MeasurementRequest request,
                                                  HttpServletRequest httpRequest, Authentication authentication) {
         checkAccess(patientId, authentication);
@@ -86,7 +99,16 @@ public class MeasurementService {
 
         VitalMeasurement measurement = findOwnedMeasurement(patientId, measurementId);
         applyRequest(measurement, request);
-        measurementRepository.save(measurement);
+        // saveAndFlush : l'IMC est recalculé avant l'évaluation des règles
+        measurementRepository.saveAndFlush(measurement);
+
+        // On recalcule les alertes de cette mesure
+        alertRepository.deleteByMeasurementId(measurementId);
+        VitalMeasurement previous = measurementRepository
+                .findFirstByPatientIdAndMeasurementDateBeforeOrderByMeasurementDateDesc(
+                        patientId, measurement.getMeasurementDate())
+                .orElse(null);
+        createAlerts(measurement, previous);
 
         auditService.log(
                 measurement.getPatient().getUser(),
@@ -104,6 +126,7 @@ public class MeasurementService {
         checkAccess(patientId, authentication);
 
         VitalMeasurement measurement = findOwnedMeasurement(patientId, measurementId);
+        // Les alertes liées sont supprimées par la base (ON DELETE CASCADE)
         measurementRepository.delete(measurement);
 
         auditService.log(
@@ -116,6 +139,13 @@ public class MeasurementService {
     }
 
     // ---------- Aides privées ----------
+
+    private void createAlerts(VitalMeasurement measurement, VitalMeasurement previous) {
+        List<Alert> alerts = alertRuleService.evaluate(measurement, previous);
+        if (!alerts.isEmpty()) {
+            alertRepository.saveAll(alerts);
+        }
+    }
 
     private void applyRequest(VitalMeasurement measurement, MeasurementRequest request) {
         measurement.setSystolicPressure(request.getSystolicPressure());

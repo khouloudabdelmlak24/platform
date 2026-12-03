@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface VitalMeasurementRepository extends JpaRepository<VitalMeasurement, Long> {
@@ -14,4 +15,11 @@ public interface VitalMeasurementRepository extends JpaRepository<VitalMeasureme
 
     List<VitalMeasurement> findByPatientIdAndMeasurementDateBetweenOrderByMeasurementDateDesc(
             Long patientId, LocalDateTime start, LocalDateTime end);
+
+    // Dernière mesure du patient (avant d'enregistrer la nouvelle)
+    Optional<VitalMeasurement> findFirstByPatientIdOrderByMeasurementDateDesc(Long patientId);
+
+    // Mesure juste avant une date donnée
+    Optional<VitalMeasurement> findFirstByPatientIdAndMeasurementDateBeforeOrderByMeasurementDateDesc(
+            Long patientId, LocalDateTime date);
 }
