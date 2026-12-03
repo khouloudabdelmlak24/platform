@@ -53,6 +53,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/patients/*/risk-assessments").hasAnyRole("DOCTOR", "PATIENT")
                         .requestMatchers("/api/patients/*/lifestyle").hasAnyRole("DOCTOR", "PATIENT")
                         .requestMatchers("/api/patients/*/recommendations").hasAnyRole("DOCTOR", "PATIENT")
+                        .requestMatchers("/api/patients/*/alerts").hasAnyRole("DOCTOR", "PATIENT")
 
                         // Règles générales
                         .requestMatchers("/api/doctor/**", "/api/patients/**").hasRole("DOCTOR")

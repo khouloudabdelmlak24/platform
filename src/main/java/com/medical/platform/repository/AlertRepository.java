@@ -11,8 +11,11 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
 
     List<Alert> findByPatientIdOrderByCreatedAtDesc(Long patientId);
 
-    // Centre d'alertes du médecin : les alertes pas encore traitées
-    List<Alert> findByAcknowledgedFalseOrderByCreatedAtDesc();
+    List<Alert> findByPatientIdAndAcknowledgedOrderByCreatedAtDesc(Long patientId, boolean acknowledged);
+
+    List<Alert> findAllByOrderByCreatedAtDesc();
+
+    List<Alert> findByAcknowledgedOrderByCreatedAtDesc(boolean acknowledged);
 
     long countByAcknowledgedFalse();
 
