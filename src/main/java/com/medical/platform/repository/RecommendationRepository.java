@@ -10,4 +10,9 @@ import java.util.List;
 public interface RecommendationRepository extends JpaRepository<Recommendation, Long> {
 
     List<Recommendation> findByPatientIdOrderByCreatedAtDesc(Long patientId);
+
+    // Dans l'ordre d'enregistrement = ordre de priorité des conseils
+    List<Recommendation> findByPatientIdOrderByIdAsc(Long patientId);
+
+    void deleteByPatientId(Long patientId);
 }
