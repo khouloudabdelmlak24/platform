@@ -38,6 +38,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final AuditService auditService;
+    private final RefreshTokenService refreshTokenService;
 
     public AuthResponse register(RegisterRequest request, HttpServletRequest httpRequest) {
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -67,8 +68,7 @@ public class AuthService {
 
         auditService.log(user, "REGISTER", "User", "Inscription réussie (rôle : " + request.getRole() + ")", httpRequest);
 
-        String token = jwtService.generateToken(user);
-        return new AuthResponse(token);
+        return buildResponse(user);
     }
 
     // Pas de @Transactional ici, volontairement : le compteur d'échecs doit rester
@@ -107,8 +107,34 @@ public class AuthService {
 
         auditService.log(user, "LOGIN", "User", "Connexion réussie", httpRequest);
 
-        String token = jwtService.generateToken(user);
-        return new AuthResponse(token);
+        return buildResponse(user);
+    }
+
+    /** Échange un jeton de renouvellement contre un nouveau couple de jetons. */
+    public AuthResponse refresh(String refreshToken, HttpServletRequest httpRequest) {
+        RefreshTokenService.Rotated rotated = refreshTokenService.rotate(refreshToken, httpRequest);
+        User user = rotated.user();
+
+        // Un compte désactivé ou verrouillé ne peut plus renouveler sa session
+        if (!user.isEnabled() || !user.isAccountNonLocked()) {
+            refreshTokenService.revoke(rotated.newToken());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée, veuillez vous reconnecter");
+        }
+
+        return new AuthResponse(jwtService.generateToken(user), rotated.newToken());
+    }
+
+    public void logout(String refreshToken, HttpServletRequest httpRequest) {
+        User user = refreshTokenService.revoke(refreshToken);
+        if (user != null) {
+            auditService.log(user, "LOGOUT", "User", "Déconnexion", httpRequest);
+        }
+    }
+
+    private AuthResponse buildResponse(User user) {
+        String accessToken = jwtService.generateToken(user);
+        String refreshToken = refreshTokenService.create(user);
+        return new AuthResponse(accessToken, refreshToken);
     }
 
     private void handleFailedLogin(User user, HttpServletRequest httpRequest) {
