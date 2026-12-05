@@ -1,6 +1,5 @@
 package com.medical.platform.controller;
 
-import com.medical.platform.repository.DoctorRepository;
 import com.medical.platform.repository.PatientRepository;
 import com.medical.platform.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,14 +17,18 @@ public class AdminController {
 
     private final UserRepository userRepository;
     private final PatientRepository patientRepository;
-    private final DoctorRepository doctorRepository;
 
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Long>> getStats() {
+        // Les médecins sont comptés via le rôle de l'utilisateur
+        long totalDoctors = userRepository.findAll().stream()
+                .filter(user -> "DOCTOR".equals(String.valueOf(user.getRole())))
+                .count();
+
         return ResponseEntity.ok(Map.of(
                 "totalUsers", userRepository.count(),
                 "totalPatients", patientRepository.count(),
-                "totalDoctors", doctorRepository.count()
+                "totalDoctors", totalDoctors
         ));
     }
 }

@@ -1,16 +1,15 @@
 package com.medical.platform.controller;
 
-import com.medical.platform.entity.AuditLog;
-import com.medical.platform.repository.AuditLogRepository;
+import com.medical.platform.dto.AuditLogPage;
+import com.medical.platform.service.AuditLogQueryService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -18,15 +17,22 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AuditLogController {
 
-    private final AuditLogRepository auditLogRepository;
+    private final AuditLogQueryService auditLogQueryService;
 
     @GetMapping
-    public ResponseEntity<List<AuditLog>> getAuditLogs(
-            @RequestParam(defaultValue = "50") int limit
+    public AuditLogPage search(
+            @RequestParam(required = false) String action,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
-        List<AuditLog> logs = auditLogRepository
-                .findAll(PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "timestamp")))
-                .getContent();
-        return ResponseEntity.ok(logs);
+        return auditLogQueryService.search(action, email, from, to, page, size);
+    }
+
+    @GetMapping("/actions")
+    public List<String> actions() {
+        return auditLogQueryService.getActions();
     }
 }
