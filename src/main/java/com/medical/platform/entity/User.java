@@ -41,6 +41,13 @@ public class User implements org.springframework.security.core.userdetails.UserD
     @Column(nullable = false)
     private boolean enabled = true;
 
+    // Nombre d'échecs de connexion consécutifs
+    @Column(nullable = false)
+    private int failedLoginAttempts = 0;
+
+    // Le compte est verrouillé jusqu'à cette date (null = non verrouillé)
+    private LocalDateTime lockedUntil;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -56,6 +63,7 @@ public class User implements org.springframework.security.core.userdetails.UserD
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
     @Override
     public java.util.Collection<? extends org.springframework.security.core.GrantedAuthority> getAuthorities() {
         return java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + role.name()));
@@ -73,7 +81,7 @@ public class User implements org.springframework.security.core.userdetails.UserD
 
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return lockedUntil == null || !lockedUntil.isAfter(LocalDateTime.now());
     }
 
     @Override
