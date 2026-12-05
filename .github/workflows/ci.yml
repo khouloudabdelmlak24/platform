@@ -1,0 +1,28 @@
+name: CI backend
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Rendre le wrapper Maven executable
+        run: chmod +x mvnw
+
+      - name: Lancer les tests unitaires
+        run: ./mvnw -B test -Dtest='*Test'
+
+      - name: Verifier que le projet se compile en JAR
+        run: ./mvnw -B package -DskipTests
