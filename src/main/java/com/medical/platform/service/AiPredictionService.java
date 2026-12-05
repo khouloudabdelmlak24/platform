@@ -13,10 +13,18 @@ public class AiPredictionService {
 
     private final RestClient restClient;
 
-    public AiPredictionService(@Value("${ia.service.url:http://localhost:8001}") String iaServiceUrl) {
-        this.restClient = RestClient.builder()
-                .baseUrl(iaServiceUrl)
-                .build();
+    public AiPredictionService(
+            @Value("${ia.service.url:http://localhost:8001}") String iaServiceUrl,
+            @Value("${ia.service.api-key:}") String apiKey
+    ) {
+        RestClient.Builder builder = RestClient.builder().baseUrl(iaServiceUrl);
+
+        // La clé prouve au service IA que l'appel vient bien de ce backend
+        if (apiKey != null && !apiKey.isBlank()) {
+            builder.defaultHeader("X-API-Key", apiKey);
+        }
+
+        this.restClient = builder.build();
     }
 
     /**
