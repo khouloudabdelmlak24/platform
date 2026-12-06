@@ -2,6 +2,8 @@ package com.medical.platform.service;
 
 import com.medical.platform.dto.PatientRiskSummary;
 import com.medical.platform.dto.PredictRequest;
+import com.medical.platform.entity.Lifestyle;
+import com.medical.platform.repository.LifestyleRepository;
 import com.medical.platform.dto.PredictResponse;
 import com.medical.platform.dto.RiskAssessmentResponse;
 import com.medical.platform.entity.Patient;
@@ -30,6 +32,7 @@ public class RiskAssessmentService {
     private final RiskAssessmentRepository riskAssessmentRepository;
     private final AiPredictionService aiPredictionService;
     private final AuditService auditService;
+    private final LifestyleRepository lifestyleRepository;
     private final RecommendationService recommendationService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -52,6 +55,8 @@ public class RiskAssessmentService {
         double ageYears = Period.between(patient.getDateOfBirth(), LocalDate.now()).getYears();
         int genderCode = mapGender(patient.getGender());
 
+        Lifestyle lifestyle = lifestyleRepository.findByPatientId(patientId).orElse(null);
+
         PredictRequest predictRequest = PredictRequest.builder()
                 .ageYears(ageYears)
                 .gender(genderCode)
@@ -61,6 +66,9 @@ public class RiskAssessmentService {
                 .diastolicPressure(latest.getDiastolicPressure())
                 .cholesterol(mapCholesterol(latest.getCholesterol()) != null ? mapCholesterol(latest.getCholesterol()) : 1)
                 .bloodGlucose(mapGlucose(latest.getBloodGlucose()))
+                .smoke(LifestyleMapper.smoke(lifestyle))
+                .alcohol(LifestyleMapper.alcohol(lifestyle))
+                .physicalActivity(LifestyleMapper.physicalActivity(lifestyle))
                 .build();
 
         PredictResponse prediction = aiPredictionService.predict(predictRequest);
