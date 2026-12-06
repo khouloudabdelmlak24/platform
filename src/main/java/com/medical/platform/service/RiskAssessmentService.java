@@ -30,6 +30,7 @@ public class RiskAssessmentService {
     private final RiskAssessmentRepository riskAssessmentRepository;
     private final AiPredictionService aiPredictionService;
     private final AuditService auditService;
+    private final RecommendationService recommendationService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public RiskAssessmentResponse runPrediction(Long patientId, HttpServletRequest httpRequest, Authentication authentication) {
@@ -89,6 +90,8 @@ public class RiskAssessmentService {
                 httpRequest
         );
 
+        // Les conseils suivent toujours la derniere evaluation
+        recommendationService.regenerate(patientId, authentication);
         return toResponse(assessment);
     }
 
